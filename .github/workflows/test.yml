@@ -1,0 +1,32 @@
+name: tests
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  core:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+        node: [24, 26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+      - run: node --test lang.test.mjs guard.test.mjs test.mjs space.test.mjs move.test.mjs squeeze.test.mjs plan.test.mjs pet/pet.test.mjs pet/photo.test.mjs pet/trace.test.mjs pet/page.test.mjs
+  # Builds the package, installs it into a throw-away folder, starts the pet, updates and removes it.
+  installer:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: node --test --test-concurrency=1 setup/setup.test.mjs setup/npx.test.mjs

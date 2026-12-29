@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JaJa</title>
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="home.css">
+</head>
+<body>
+<header>
+  <img src="icon.png" alt="" width="40" height="40">
+  <div class="who"><h1 id="petname">JaJa</h1><p id="petline"></p></div>
+  <nav role="tablist" aria-label="页面">
+    <button role="tab" data-tab="clean">腾地方</button>
+    <button role="tab" data-tab="belly">肚子</button>
+    <button role="tab" data-tab="make">形象工坊</button>
+  </nav>
+</header>
+<p id="lost" role="alert" hidden>连不上小宠物了，它可能已经退出。重新打开小宠物，再从右键菜单进来。</p>
+
+<main id="make" role="tabpanel" hidden>
+  <section class="stage">
+    <div id="drop" class="drop" tabindex="0" role="button" aria-label="选择照片">
+      <strong>把照片拖到这里</strong>
+      <span>也可以点一下选择，或直接粘贴。宠物、玩偶、手绘都行，主角完整、背景简单的效果最好。</span>
+      <span class="quiet">照片只在这台电脑上处理，不会上传，也不用 AI 额度。</span>
+    </div>
+    <div id="work" hidden>
+      <div class="bar" role="radiogroup" aria-label="鼠标做什么">
+        <button role="radio" data-mode="move" aria-checked="true">拖动关节</button>
+        <button role="radio" data-mode="keep" aria-checked="false">涂回来</button>
+        <button role="radio" data-mode="drop" aria-checked="false">擦掉</button>
+        <label class="brush">笔刷 <input id="brush" type="range" min="4" max="40" value="14" aria-label="笔刷大小"></label>
+        <span class="gap"></span>
+        <button id="undo" disabled>撤销一笔</button>
+        <button id="again">重新找</button>
+        <button id="other">换一张</button>
+      </div>
+      <div class="board"><canvas id="photo"></canvas><p id="busy" role="status" hidden>正在找主角，要几秒……</p></div>
+      <div class="under"><p id="tip" class="tip"></p><div class="fixes"><button id="face" aria-pressed="false" title="眼睛或头的位置不对时用">头认错了？点它的脸</button><button id="way" hidden title="抠得不对时点一下，用另一种算法再抠">没抠好？换一种抠法</button></div></div>
+      <div class="chips" id="parts" aria-label="会动的部位"></div>
+    </div>
+    <input id="file" type="file" accept="image/*" hidden>
+    <h2 id="minetitle" hidden>做好的宠物</h2>
+    <ul id="mine" class="mine"></ul>
+  </section>
+
+  <aside class="side" id="side" hidden>
+    <div class="desk"><canvas id="big"></canvas><figure><canvas id="real"></canvas><figcaption>桌面上的大小</figcaption></figure></div>
+    <div class="chips" id="moves" aria-label="试试动作"></div>
+    <label class="row">吃胖以后 <input id="fatstep" type="range" min="0" max="9" value="0"></label>
+    <div class="row"><span>画风</span><div class="seg" role="radiogroup" aria-label="画风"><button role="radio" data-style="photo">照片贴纸</button><button role="radio" data-style="pixel">像素</button></div></div>
+    <div class="row"><span>姿势</span><div class="seg" role="radiogroup" aria-label="姿势"><button role="radio" data-kind="front">正面</button><button role="radio" data-kind="side">侧面</button><button role="radio" data-kind="face">只有头</button></div></div>
+    <label class="row">试戴帽子 <select id="hat"></select></label>
+    <label class="row"><span>吃多了会变胖</span><input id="fat" type="checkbox" checked></label>
+    <label class="row">名字 <input id="name" maxlength="20" placeholder="给它起个名字"></label>
+    <button id="save" class="go">让它上桌面</button>
+    <p id="saved" role="status"></p>
+  </aside>
+</main>
+
+<main id="clean" role="tabpanel" hidden>
+  <section class="card disk"><div id="drives"></div><p id="sumline"></p></section>
+  <section id="moving" class="card" hidden><div><h2 id="movingwhat"></h2><p id="movingline" class="quiet" role="status"></p></div><button id="movestop">停下</button><div class="meter"><i id="movingbar"></i></div></section>
+
+  <section class="wish" id="wish">
+    <h2>要多少地方？说个数</h2>
+    <form id="planform"><label>让 <select id="plandrive" aria-label="哪个硬盘"></select></label><label>多出 <input id="planwant" inputmode="decimal" autocomplete="off" value="10" aria-label="要多少 GB"> GB</label><button id="planbtn" class="go">想个办法</button><span id="planline" role="status"></span></form>
+    <p class="quiet">先用不丢东西的办法，再尽量少动几个文件夹。你看过、点了才做，够了就停。</p>
+    <div id="plan" hidden></div>
+  </section>
+
+  <h2 class="self">也可以自己挑</h2>
+  <section class="way main">
+    <div class="top"><h2>压扁</h2><b id="flatsum"></b><p>什么都不删。名字、位置、内容都不变，打开照样用，只是占得更小。只压 7 天没动过的，每个文件压完都比对一遍。</p></div>
+    <div class="bar"><button id="press" class="go" disabled>压扁</button><button id="look">重新看一遍</button><span id="lookline" role="status"></span></div>
+    <div id="flats"></div>
+    <label class="row wide petonly"><span>我不在时自己压扁旧文件<small>离开几分钟、又没用电池的时候才压，你一回来就停。装好的软件不会自己压，要你点。</small></span><input id="squash" type="checkbox"></label>
+  </section>
+
+  <section class="way" id="movepart">
+    <div class="top"><h2>搬到大盘</h2><b id="movesum"></b><p>把工具的下载缓存换个硬盘放，软件照常用。给小的那个盘腾地方，总数不变。</p></div>
+    <div class="bar"><button id="places">重新看</button><label id="towrap" hidden>搬到 <select id="to" aria-label="搬到哪个硬盘"></select></label><span id="placesline" role="status"></span></div>
+    <div id="movables"></div>
+    <p id="elsewhere" class="quiet"></p>
+  </section>
+
+  <section class="way">
+    <div class="top"><h2>收走旧垃圾</h2><b id="scansum"></b><p>先放进肚子 7 天，随时能放回，满 7 天再真正删除。</p></div>
+    <div class="bar"><button id="scan">重新扫描</button><span id="scanline" role="status"></span></div>
+    <div id="groups"></div>
+    <div id="takebar" class="takebar" hidden><span id="picked"></span><button id="take" class="go">清掉选中的</button></div>
+  </section>
+
+  <section class="way">
+    <div class="top"><h2>删掉能重做的</h2><b id="dropsum"></b><p>编译产物和依赖包，能重新生成、又好些天没动过的，可以勾上删掉。删了不能恢复。其他的只给你看。</p></div>
+    <div class="bar"><span id="dropline" role="status"></span></div>
+    <div id="kinds"></div>
+    <div id="dropbar" class="takebar" hidden><span id="dropped"></span><button id="drop2" class="bad">真正删除选中的</button></div>
+  </section>
+</main>
+
+<main id="belly" role="tabpanel" hidden>
+  <section class="card disk"><div><h2 id="bellyline">肚子</h2><p>这里的每一样都能放回原来的位置。</p></div><div class="meter" id="bellymeter"></div></section>
+  <label class="row wide petonly"><span>满 7 天的垃圾自动删掉<small>只删清理出来的垃圾，你亲手喂的文件永远不会自动删。</small></span><input id="autodigest" type="checkbox"></label>
+  <div id="batches"></div>
+  <section class="card"><h2>最近做过的事</h2><ol id="loglist" class="log"></ol></section>
+</main>
+
+<dialog id="ask"><p id="asktext"></p><form method="dialog"><button value="no">取消</button><button value="yes" class="bad" id="askyes">删除</button></form></dialog>
+<script type="module" src="home.js"></script>
+</body>
+</html>

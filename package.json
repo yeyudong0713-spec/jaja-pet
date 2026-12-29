@@ -1,0 +1,32 @@
+{
+  "name": "jaja-pet",
+  "version": "0.13.0",
+  "description": "Say how much room you need: JaJa squeezes old build output, node_modules and caches first and deletes last. Windows, no dependencies.",
+  "license": "GPL-3.0-only",
+  "type": "module",
+  "private": true,
+  "os": [
+    "win32"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "bin": {
+    "jaja": "jaja.mjs"
+  },
+  "files": [
+    "*.mjs",
+    "!*.test.mjs",
+    "!test.mjs",
+    "pet",
+    "!pet/*.test.mjs",
+    "!pet/look.mjs",
+    "setup",
+    "!setup/*.test.mjs",
+    "THIRD_PARTY_NOTICES.md",
+    "README.en.md"
+  ],
+  "scripts": {
+    "test": "node --test"
+  }
+}

@@ -1,0 +1,36 @@
+# A tag v1.2.3 becomes a release: tested, packed on GitHub from this very source, with proof of where the files came from.
+name: release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+  artifact-metadata: write
+jobs:
+  release:
+    runs-on: windows-2025
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26.13.1   # the one whose licence text lies in setup/node-license
+      - name: The tag says the same version as the program
+        run: if ("v$((Get-Content package.json -Raw | ConvertFrom-Json).version)" -ne $env:GITHUB_REF_NAME) { throw 'tag and package.json differ' }
+      - run: node --test --test-concurrency=2
+      - name: Both packages, and their SHA256 at the end of the notes
+        run: |
+          node setup/build.mjs out
+          if ($LASTEXITCODE -or (Test-Path out/*-test.zip)) { throw 'the package was not made as it should be' }
+          npm pack --pack-destination out
+          if ($LASTEXITCODE) { throw 'npm pack' }
+          $sums = Get-ChildItem out -File | ForEach-Object { "$((Get-FileHash $_).Hash.ToLower())  $($_.Name)" }
+          (Get-Content "docs/releases/$env:GITHUB_REF_NAME.md" -Raw) + "`nSHA256:`n``````text`n" + ($sums -join "`n") + "`n```````n" | Set-Content notes.md -Encoding utf8
+      - uses: actions/attest@v4
+        with:
+          subject-path: out/*
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create $env:GITHUB_REF_NAME (Get-ChildItem out -File).FullName --title "JaJa $($env:GITHUB_REF_NAME.TrimStart('v'))" --notes-file notes.md --verify-tag
