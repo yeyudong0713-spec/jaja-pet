@@ -77,7 +77,7 @@
 
 ## 一条命令（npx）
 
-`npm pack` 出来的 `jaja-pet-<版本>.tgz` 放到发布页，别人就能 `npx <地址> page`。没有依赖，约 8 MB，跑的是对方自己的 Node，所以没有我们自己的未签名程序。`install` 在临时文件夹里现做一个安装包再装，装法只有一种。发布时把两份 README 里的 `OWNER` 和版本号换掉。
+`npm pack` 出来的 `jaja-pet-<版本>.tgz` 放到发布页，别人就能 `npx <地址> page`。没有依赖，约 8 MB，跑的是对方自己的 Node，所以没有我们自己的未签名程序。`install` 在临时文件夹里现做一个安装包再装，装法只有一种。发布：改 `package.json` 的版本号和两份 README 里的地址，写好 `docs/releases/v<版本>.md`，推一个 `v<版本>` 标签；GitHub 会先跑测试，再做两个包、写上 SHA256 和来源证明（`.github/workflows/release.yml`）。
 
 - 等着我们的那个 npx 不算「npm 正在运行」（`waitingForUs`），别的 npm 照样算；我们自己在 npx 缓存里的位置，因为命令行里写着，照样受保护。
 - 从 npx 运行时搬不了 npm 缓存，会说有程序正在用：这是对的。

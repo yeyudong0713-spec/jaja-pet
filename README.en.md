@@ -18,7 +18,7 @@ It speaks English and Simplified Chinese. It follows the language of your Window
 With [Node.js](https://nodejs.org) 24 or newer, type in a terminal:
 
 ```powershell
-npx.cmd https://github.com/OWNER/jaja-pet/releases/download/v0.13.0/jaja-pet-0.13.0.tgz page
+npx.cmd https://github.com/yeyudong0713-spec/jaja-pet/releases/download/v0.13.0/jaja-pet-0.13.0.tgz page
 ```
 
 A page opens in your browser. Say how much room you need and look at the plan. **Nothing is touched until you say yes, and when you close the page everything has ended**: nothing starts with Windows, nothing stays in the background. About 8 MB, no other dependencies.
@@ -81,7 +81,7 @@ Windows 10 or 11, 64 bit, no administrator rights.
 
 **Without Node.js:**
 
-1. Download `JaJa-….zip` from **Releases** and unpack all of it.
+1. Download `JaJa-….zip` from [Releases](https://github.com/yeyudong0713-spec/jaja-pet/releases) and unpack all of it.
 2. Just to make room once: double-click `不安装，直接用 Run without installing.cmd`. A page opens; close it and everything has ended.
 3. To keep the pet: double-click `安装小宠物 Install JaJa.cmd`.
 
@@ -93,7 +93,7 @@ To remove it: Settings → Apps → JaJa. What is still in its stomach stays on 
 **From source:** install [Node.js](https://nodejs.org) 24 or newer, then
 
 ```powershell
-git clone <this repository> JaJa
+git clone https://github.com/yeyudong0713-spec/jaja-pet JaJa
 cd JaJa
 powershell -STA -ExecutionPolicy RemoteSigned -File pet\host.ps1
 ```

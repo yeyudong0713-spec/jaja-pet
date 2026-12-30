@@ -3,6 +3,10 @@
   "version": "0.13.0",
   "description": "Say how much room you need: JaJa squeezes old build output, node_modules and caches first and deletes last. Windows, no dependencies.",
   "license": "GPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yeyudong0713-spec/jaja-pet.git"
+  },
   "type": "module",
   "private": true,
   "os": [

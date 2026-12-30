@@ -15,7 +15,7 @@
 有 [Node.js](https://nodejs.org) 24 或更新的版本，在终端里运行：
 
 ```powershell
-npx.cmd https://github.com/OWNER/jaja-pet/releases/download/v0.13.0/jaja-pet-0.13.0.tgz page
+npx.cmd https://github.com/yeyudong0713-spec/jaja-pet/releases/download/v0.13.0/jaja-pet-0.13.0.tgz page
 ```
 
 浏览器里会打开一个页面，写上要多少地方，先看方案。**你点头之前它什么都不动；关掉页面就全部结束**，不开机启动，也不留后台程序。大小约 8 MB，没有别的依赖。
@@ -79,7 +79,7 @@ npx.cmd https://github.com/OWNER/jaja-pet/releases/download/v0.13.0/jaja-pet-0.1
 
 **没有 Node.js**：
 
-1. 在 **Releases** 里下载 `JaJa-….zip`，把整个压缩包解压出来。
+1. 在 [Releases](https://github.com/yeyudong0713-spec/jaja-pet/releases) 里下载 `JaJa-….zip`，把整个压缩包解压出来。
 2. 只想先腾一次地方：双击 `不安装，直接用 Run without installing.cmd`，会打开一个页面，关掉就结束。
 3. 想把小宠物留下：双击 `安装小宠物 Install JaJa.cmd`。
 
@@ -90,7 +90,7 @@ npx.cmd https://github.com/OWNER/jaja-pet/releases/download/v0.13.0/jaja-pet-0.1
 **从源码运行**：先装 [Node.js](https://nodejs.org) 24 或更新的版本，然后
 
 ```powershell
-git clone <这个仓库的地址> JaJa
+git clone https://github.com/yeyudong0713-spec/jaja-pet JaJa
 cd JaJa
 powershell -STA -ExecutionPolicy RemoteSigned -File pet\host.ps1
 ```

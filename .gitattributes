@@ -1,0 +1,2 @@
+# Files stay byte for byte as they are: setup.ps1 has a BOM, and the tests compare checksums.
+* -text
