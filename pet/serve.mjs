@@ -345,7 +345,7 @@ async function studyDisk() {
   } catch { return; /* in a few days again */ }
   // Programs are left out here: one of them might bring itself up to date at that very moment. With the user there it does not matter.
   // Not where most of it came back the other time, and not on a drive that is nearly full: there the user should be looking on.
-  const picks = cfg.squash && wasAway > 0 ? (spaceNow()?.flat ?? []).filter((f) => f.saves >= 20 * MB && f.kind !== 'apps' && !f.tired && Q.freeOn(f.path) > NEARLY_FULL) : [];
+  const picks = cfg.squash && wasAway > 0 && !battery ? (spaceNow()?.flat ?? []).filter((f) => f.saves >= 20 * MB && f.kind !== 'apps' && !f.tired && Q.freeOn(f.path) > NEARLY_FULL) : [];
   if (picks.length && !busy()) { cfg.lastSquash = now(); save(); squeeze(picks, { calm: true }); }
 }
 const NEARLY_FULL = 5 * 1024 * MB;
@@ -631,13 +631,13 @@ function watch() {
 }
 
 // ---------- twice a minute ----------
-let pids = new Set(), wasAway = 0;
+let pids = new Set(), wasAway = 0, battery = false;
 /** Twice a minute: how long ago the user last touched the computer, and which AI programs run. */
 function tick(m) {
   const t = now(), away = (m.away ?? 0) * 1000, here = away < 2 * MIN;
   const next = new Set(m.pids ?? []);
   if ([...pids].some((p) => !next.has(p))) cleanAt = t + AFTER_AI;
-  pids = next;
+  pids = next; battery = m.battery === true;
   if (cfg.auto && ((cleanAt && t >= cleanAt && t - cfg.lastAuto > AUTO_GAP) || t - cfg.lastAuto > AUTO_EVERY)) { cleanAt = 0; clean(true); }
   // Not on battery: looking at every file and squeezing takes some power.
   if ((cfg.auto || cfg.squash) && away > 4 * MIN && !m.battery && t - cfg.lastLook > 3 * J.DAY) studyDisk();

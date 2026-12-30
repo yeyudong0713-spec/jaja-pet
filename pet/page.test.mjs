@@ -62,7 +62,9 @@ test('squeezing by itself: only when it may, only while the user is away, withou
   const small = () => fs.readdirSync(path.join(dir, 'x')).filter((n) => { const s = fs.lstatSync(path.join(dir, 'x', n)); return s.blocks * 512 < s.size * 0.95; }).length, looked = () => fs.existsSync(path.join(env.jaja, 'pet', 'space.json'));
   const until = async (test, what) => { for (let i = 0; i < 1500; i++) { if (await test()) return; await wait(20); } throw new Error(what); };
   // Switched off, it looks around but squeezes nothing.
-  say({ t: 'tick', away: 300, pids: [] }); await until(looked, 'the look'); await wait(1500);
+  say({ t: 'tick', away: 300, pids: [] }); await until(looked, 'the look');
+  // It asks two more things before it would begin. Chores wait in a line, so behind the second one of ours both are answered.
+  await api('scan'); await api('scan'); await wait(300);
   assert.deepEqual([small(), await api('progress')], [0, null]);
   await api('set', { key: 'squash', value: true }); await wait(200);
   // On battery, or with the user there, it waits.
@@ -166,12 +168,15 @@ test('the page alone: no pet, no settings of the pet touched, over when the page
 });
 
 test('a helper gives its answer and waits to be ended; when the pet is gone it ends by itself', async (t) => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'jaja-page-test-')), env = J.sandboxEnv(root), ask = () => {
-    const c = fork(path.join(HERE, 'chore.mjs'), ['chore'], { windowsHide: true, stdio: 'ignore', env: { ...process.env, JAJA_SANDBOX: root } }), over = new Promise((ok) => c.once('exit', ok));
-    const said = new Promise((ok) => c.once('message', ok)); c.send({ chore: 'guess', env, paths: [] }); return { c, said, over };
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'jaja-page-test-')), env = J.sandboxEnv(root), all = [], ask = (m = { chore: 'guess', paths: [] }) => {
+    const c = fork(path.join(HERE, 'chore.mjs'), ['chore'], { windowsHide: true, stdio: 'ignore', env: { ...process.env, JAJA_SANDBOX: root } }), over = new Promise((ok) => c.once('exit', ok)); all.push(c);
+    const said = new Promise((ok) => c.on('message', (x) => { if (!x.tell) ok(x); })); c.send({ ...m, env }); return { c, said, over };
   };
-  t.after(() => fs.rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
+  t.after(async () => { for (const c of all) c.kill(); await wait(300); fs.rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); });
   const a = ask(); assert.deepEqual((await a.said).ok, { bytes: 0, saves: 0, no: null, paths: [] });
   await wait(300); assert.equal(a.c.exitCode ?? a.c.signalCode, null, 'its answer cannot get lost'); a.c.disconnect(); await a.over;
   const b = ask(); b.c.disconnect(); await b.over;
+  // Told to stop while it still looks at the folder: it does not even begin.
+  const { app } = twoFolders(env, 5), c = ask({ chore: 'squeeze', picks: [{ path: app, kind: 'build', label: 'x' }], calm: true }); c.c.send({ stop: true });
+  const { ok } = await c.said; assert.deepEqual([ok.stopped, ok.files, ok.saved], [true, 0, 0]);
 });

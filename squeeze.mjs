@@ -203,6 +203,8 @@ function calls(list) {
 async function work(list, how, o) {
   const all = calls(list), of = list.reduce((n, f) => n + f[1], 0), got = { files: 0, room: 0, small: 0 };
   let next = 0, done = 0, told = 0, noted = Date.now(), bad = null, going = 0;
+  // Looking at the folders let no message in: somebody may have said stop meanwhile.
+  await new Promise((ok) => setTimeout(ok, 20));
   const tell = () => { const t = Date.now(); if (t - told > 300) { told = t; o.touch(); o.tell({ step: how === PRESS ? 'press' : 'loosen', done: o.base + done, of: o.of ?? of, room: o.room + got.room }); } if (t - noted > 2000) { noted = t; o.note?.(got); } };
   await Promise.all(Array.from({ length: o.jobs }, async () => {
     while (next < all.length && !bad && !o.stopped()) {
