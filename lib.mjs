@@ -7,6 +7,9 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { tr } from './lang.mjs';
 
+// Started from PowerShell 7, we get its list of modules handed down, and Windows PowerShell then looks for its own commands in there and fails. Without the list it takes the right ones.
+delete process.env.PSModulePath;
+
 export const DAY = 86_400_000;
 export const KEEP_DAYS = 7;
 export const CAP_BYTES = 5 * 1024 ** 3;

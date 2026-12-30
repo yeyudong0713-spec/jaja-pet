@@ -141,7 +141,7 @@ Licences
 
 /** Write the package folder and, unless zipped is false, the zip next to it. */
 export function build(to, { node = process.execPath, zipped = true } = {}) {
-  const sign = spawnSync('powershell', ['-NoProfile', '-Command', `$s = Get-AuthenticodeSignature -LiteralPath '${node.replaceAll("'", "''")}'; "$($s.Status) $($s.SignerCertificate.Subject)"`], { encoding: 'utf8', windowsHide: true }).stdout;
+  const sign = spawnSync('powershell', ['-NoProfile', '-Command', `$s = Get-AuthenticodeSignature -LiteralPath '${node.replaceAll("'", "''")}'; "$($s.Status) $($s.SignerCertificate.Subject)"`], { encoding: 'utf8', windowsHide: true, env: { ...process.env, PSModulePath: undefined } }).stdout;
   if (!/^Valid .*OpenJS Foundation/.test(sign)) throw new Error(`this node.exe is not the signed original from nodejs.org: ${sign.trim()}`);
   const v = spawnSync(node, ['-p', 'process.version'], { encoding: 'utf8' }).stdout.trim();
   // Node's licence must travel with it. The text of another version is good enough to try things out, not to give away.
