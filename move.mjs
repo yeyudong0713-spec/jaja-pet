@@ -21,10 +21,10 @@ const NOTES = ['JaJa 搬家说明.txt', 'JaJa - please read.txt'];
  * app from the Store cannot create files through a link there, and older programs do not know the setting. Ollama refuses links.
  */
 function catalog(env, vars) {
-  const h = (...p) => path.join(env.home, ...p), l = (...p) => path.join(env.local, ...p), of = (name, or) => (vars.of(name) ? path.resolve(vars.of(name)) : or);
+  const h = (...p) => path.join(env.home, ...p), l = (...p) => path.join(env.local, ...p), of = (name, or) => (vars.of(name) ? J.long(path.resolve(vars.of(name))) : or);
   const cargo = of('CARGO_HOME', h('.cargo')), rustup = of('RUSTUP_HOME', h('.rustup')), hf = of('HF_HOME', h('.cache', 'huggingface'));
   return [
-    { id: 'npm', name: tr`npm 下载缓存和临时工具`, dir: npmrc(env) ?? l('npm-cache'), setting: 'npm_config_cache', link: true, busy: [/npm-cli\.js|npx-cli\.js/, /^np[mx]\.exe/] },
+    { id: 'npm', name: tr`npm 下载缓存和临时工具`, dir: J.long(npmrc(env)) ?? l('npm-cache'), setting: 'npm_config_cache', link: true, busy: [/npm-cli\.js|npx-cli\.js/, /^np[mx]\.exe/] },
     { id: 'pip', name: tr`pip 下载缓存`, dir: l('pip'), setting: 'PIP_CACHE_DIR', sub: 'cache', link: true, busy: [/^pip[\d.]*\.exe| -m pip\b|\\pip[\d.]*(\.exe|-script\.py)/] },
     { id: 'uv', name: tr`uv 下载缓存`, dir: l('uv', 'cache'), setting: 'UV_CACHE_DIR', link: true, busy: [/^uvx?\.exe/] },
     { id: 'yarn', name: tr`Yarn 下载缓存`, dir: l('Yarn', 'Cache'), setting: 'YARN_CACHE_FOLDER', link: true, busy: [/\\yarn(\.js|\.cjs|\\)/] },
@@ -38,7 +38,7 @@ function catalog(env, vars) {
     { id: 'torch', name: tr`PyTorch 下载的模型`, dir: of('TORCH_HOME', h('.cache', 'torch')), link: true },
     { id: 'puppeteer', name: tr`Puppeteer 的浏览器`, dir: of('PUPPETEER_CACHE_DIR', h('.cache', 'puppeteer')), link: true },
     { id: 'ollama', name: tr`Ollama 的模型`, dir: h('.ollama', 'models'), setting: 'OLLAMA_MODELS', link: false, busy: [/^ollama/], again: tr`搬完重新打开 Ollama 就会用新位置。` },
-  ].map((p) => (p.setting && vars.of(p.setting) ? { ...p, dir: path.resolve(vars.of(p.setting)), sub: undefined } : p));
+  ].map((p) => (p.setting && vars.of(p.setting) ? { ...p, dir: of(p.setting), sub: undefined } : p));
 }
 /** The one line of .npmrc that says where the cache is; nothing else of that file is looked at (it may hold keys). */
 function npmrc(env) {

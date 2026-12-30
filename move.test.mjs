@@ -17,7 +17,7 @@ function box(t) {
   t.after(() => fs.rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }));
   const env = J.sandboxEnv(root);
   for (const d of [env.temp, env.claude, env.codex, path.join(root, 'big')]) fs.mkdirSync(d, { recursive: true });
-  return { root, env };
+  return { root: env.only, env };
 }
 const OLD = new Date(Date.now() - 20 * J.DAY);
 const file = (p, text = 'x', at = OLD) => { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, text); fs.utimesSync(p, at, at); return p; };

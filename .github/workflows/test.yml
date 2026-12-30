@@ -19,7 +19,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node }}
-      - run: node --test lang.test.mjs guard.test.mjs test.mjs space.test.mjs move.test.mjs squeeze.test.mjs plan.test.mjs pet/pet.test.mjs pet/photo.test.mjs pet/trace.test.mjs pet/page.test.mjs
+      - run: node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./.github/failures.mjs --test-reporter-destination=stdout lang.test.mjs guard.test.mjs test.mjs space.test.mjs move.test.mjs squeeze.test.mjs plan.test.mjs pet/pet.test.mjs pet/photo.test.mjs pet/trace.test.mjs pet/page.test.mjs
   # Builds the package, installs it into a throw-away folder, starts the pet, updates and removes it.
   installer:
     runs-on: windows-latest
@@ -29,4 +29,4 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 26
-      - run: node --test --test-concurrency=1 setup/setup.test.mjs setup/npx.test.mjs
+      - run: node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./.github/failures.mjs --test-reporter-destination=stdout --test-concurrency=1 setup/setup.test.mjs setup/npx.test.mjs

@@ -317,3 +317,13 @@ test('the log and the stomach are read again as soon as anything changed, also b
   J.restore(env, m.batch);
   assert.deepEqual([J.readLog(env).length, J.usedBytes(env)], [2, 0]);
 });
+
+test('short names of folders (C:\\PROGRA~1) are spelled out, links are not followed, and a program is found under either name', (t) => {
+  assert.deepEqual([J.long('K:\\a b\\c'), J.long(null), J.long(undefined), J.long('C:\\nope~1\\x')], ['K:\\a b\\c', null, undefined, 'C:\\nope~1\\x']);
+  assert.equal(J.spelled('node.exe | nothing ~1 here'), 'node.exe | nothing ~1 here');
+  const root = path.dirname(sandbox(t).home), link = path.join(root, 'link~1'); fs.mkdirSync(path.join(root, 'real one', 'x'), { recursive: true }); fs.symlinkSync(path.join(root, 'real one'), link, 'junction');
+  assert.equal(J.long(path.join(link, 'x')), path.join(link, 'x'), 'a link stays the link it is');
+  if (J.real('C:\\PROGRA~1') === 'C:\\PROGRA~1') return t.diagnostic('this Windows gives no short names');
+  assert.equal(J.long('C:\\PROGRA~1\\Common Files\\nope'), 'C:\\Program Files\\Common Files\\nope');
+  assert.equal(J.spelled('x.exe | "C:\\PROGRA~1\\a.exe" C:\\PROGRA~1\\b c'), 'x.exe | "C:\\PROGRA~1\\a.exe" C:\\PROGRA~1\\b c | x.exe | "C:\\Program Files\\a.exe" C:\\Program Files\\b c');
+});

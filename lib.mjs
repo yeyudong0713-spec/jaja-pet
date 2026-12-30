@@ -19,22 +19,23 @@ export const LEARN_DAYS = 30;
 
 export function systemEnv() {
   const v = process.env;
-  const home = v.USERPROFILE || os.homedir();
-  const local = v.LOCALAPPDATA || path.join(home, 'AppData', 'Local');
-  const temp = os.tmpdir(), first = path.join(local, 'Temp');
+  const home = long(v.USERPROFILE || os.homedir());
+  const local = long(v.LOCALAPPDATA) || path.join(home, 'AppData', 'Local');
+  const temp = long(os.tmpdir()), first = path.join(local, 'Temp');
   return {
     home,
     local,
     temp,
     oldTemp: norm(real(temp)) !== norm(real(first)) && fs.existsSync(first) ? first : null,   // Temp was moved to a bigger drive: the first one still holds things
-    claude: v.CLAUDE_CONFIG_DIR || path.join(home, '.claude'),
-    codex: v.CODEX_HOME || path.join(home, '.codex'),
-    jaja: v.JAJA_HOME || path.join(local, 'JaJa'),
-    stomach: v.JAJA_STOMACH || null,
+    claude: long(v.CLAUDE_CONFIG_DIR) || path.join(home, '.claude'),
+    codex: long(v.CODEX_HOME) || path.join(home, '.codex'),
+    jaja: long(v.JAJA_HOME) || path.join(local, 'JaJa'),
+    stomach: long(v.JAJA_STOMACH) || null,
   };
 }
 
 export function sandboxEnv(root) {
+  root = long(root);
   const home = path.join(root, 'home');
   const local = path.join(home, 'AppData', 'Local');
   return {
@@ -137,6 +138,27 @@ export function privateName(name, isDir) {
 
 /** Where a path really is, links and short names followed. What does not exist is taken as written. */
 export const real = (p) => { try { return fs.realpathSync.native(p); } catch { return p; } };
+/**
+ * Windows gives folders a second, short name (C:\Users\RUNNER~1), and often names Temp that way when the user's name is long or has a space in it.
+ * This spells it out and follows no link, so that a short name is not taken for a link to somewhere else.
+ */
+export function long(p) {
+  if (!p?.includes('~')) return p;
+  let at = path.parse(p).root;
+  for (const n of p.slice(at.length).split(/[\\/]+/).filter(Boolean)) {
+    const q = path.join(at, n);
+    let name = n;
+    if (/~\d/.test(n)) try { if (!fs.lstatSync(q).isSymbolicLink()) name = path.basename(fs.realpathSync.native(q)); } catch { /* not there: as it is written */ }
+    at = path.join(at, name);
+  }
+  return at;
+}
+/** A command line, and once more with its short names spelled out: what a program uses has to be found under either name. */
+export function spelled(line) {
+  let out = line;
+  for (const [p] of line.matchAll(/[a-z]:\\(?:[^\\"|<>*?:]+\\)*[^\\"|<>*?:\s]*~\d+[^\\"|<>*?:\s]*/gi)) out = out.replaceAll(p, long(p));
+  return out === line ? line : `${line} | ${out}`;
+}
 const once = (map, key, f) => { if (!map.has(key)) map.set(key, f()); return map.get(key); };
 const realOf = (at, p) => { const d = path.dirname(p); return d === p ? p : path.join(once(at.real, d, () => real(d)), path.basename(p)); };
 
@@ -290,8 +312,8 @@ export function runningNow() {
   }
   if (!Array.isArray(list) || !list.some((p) => p.CommandLine)) throw new Error(tr`读不到正在运行的程序，为了安全这次不清。`);
   // A sandbox is shut: only what names it in its command line can be at work in there.
-  const waits = waitingForUs(list, process.pid), box = process.env.JAJA_SANDBOX && norm(process.env.JAJA_SANDBOX);
-  return list.filter((p) => !waits.has(p.Id) && (!box || String(p.CommandLine ?? '').replaceAll('/', '\\').toLowerCase().includes(box))).map((p) => `${p.Name ?? ''} | ${p.ExecutablePath ?? ''} | ${p.CommandLine ?? ''}`.replaceAll('/', '\\').toLowerCase());
+  const waits = waitingForUs(list, process.pid), box = process.env.JAJA_SANDBOX && norm(long(process.env.JAJA_SANDBOX)), line = (...l) => spelled(l.map((x) => x ?? '').join(' | ').replaceAll('/', '\\')).toLowerCase();
+  return list.filter((p) => !waits.has(p.Id) && (!box || line(p.CommandLine).includes(box))).map((p) => line(p.Name, p.ExecutablePath, p.CommandLine));
 }
 
 /** Which package tools run right now: their caches stay alone meanwhile. */

@@ -47,7 +47,7 @@ if (process.send && process.argv[2] === 'bake') {
   let list = [], model = null, of = '', going = false, idle = null;
   const next = () => {
     const job = list[0];
-    if (!job) { going = false; process.send({ done: true }); idle = setTimeout(() => process.exit(0), 4000); return; }
+    if (!job) { going = false; process.send({ done: true }); idle = setTimeout(() => process.send({ bye: true }), 4000); return; }   // then it is ended: by itself it might hang on its way out
     const name = job.names.shift();
     if (!name) { list.shift(); setImmediate(next); return; }
     try {
@@ -57,5 +57,5 @@ if (process.send && process.argv[2] === 'bake') {
     setImmediate(next);
   };
   process.on('message', (m) => { list = m; clearTimeout(idle); if (!going) { going = true; next(); } });
-  process.on('disconnect', () => process.exit(0));
+  process.on('disconnect', () => process.kill(process.pid, 'SIGKILL'));
 }

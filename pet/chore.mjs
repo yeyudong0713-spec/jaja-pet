@@ -76,14 +76,16 @@ export const CHORES = {
 };
 
 if (process.send && process.argv[2] === 'chore') {
-  let stop = false;
-  const send = (m, done) => { if (process.connected) process.send(m, done); else done?.(); };
+  // Whoever asked ends this process once the answer is there. One that ends by itself now and then hangs on its way out, or is gone before its answer is.
+  let stop = false, done = false;
+  const send = (m) => { if (process.connected) process.send(m, () => { /* nobody there any more: see below */ }); }, end = () => process.kill(process.pid, 'SIGKILL');
   // The pet was closed: a move that only copies so far is given up and cleaned away, one that is past that ends properly.
-  process.on('disconnect', () => { stop = true; });
+  process.on('disconnect', () => { stop = true; if (done) end(); });
   process.on('message', async (m) => {
     if (m.stop) { stop = true; return; }
     let out;
     try { out = { ok: await CHORES[m.chore](m.env, m, { tell: (p) => send({ tell: p }), stopped: () => stop }) }; } catch (e) { out = { error: e.message }; }
-    send(out, () => process.exit(0));
+    done = true;
+    if (process.connected) send(out); else end();
   });
 }

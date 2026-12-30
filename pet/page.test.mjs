@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import readline from 'node:readline';
-import { spawn } from 'node:child_process';
+import { fork, spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import * as J from '../lib.mjs';
 
@@ -25,8 +25,7 @@ async function open(t, alone = false) {
   for (let i = 0; i < 100 && !url; i++) await wait(50);
   const { origin, hash } = new URL(url), key = new URLSearchParams(hash.slice(1)).get('k');
   const api = async (name, body = {}) => { const r = await (await fetch(`${origin}/api/${name}`, { method: 'POST', headers: { 'x-jaja': key }, body: JSON.stringify(body) })).json(); if (r.error) throw new Error(r.error); return r.ok; };
-  // Squeezing runs at low priority, so on a busy computer it may take its time.
-  const over = async () => { let q; for (const end = Date.now() + 120_000; Date.now() < end; await wait(100)) { q = await api('progress'); if (q.over) return q; } throw new Error('never over: ' + JSON.stringify(q)); };
+  const over = async () => { let q; for (const end = Date.now() + 60_000; Date.now() < end; await wait(100)) { q = await api('progress'); if (q.over) return q; } throw new Error('never over: ' + JSON.stringify(q)); };
   return { root, env, says, say, api, over, p, url: () => url, base: () => base, tab: new URLSearchParams(hash.slice(1)).get('tab') };
 }
 
@@ -164,4 +163,15 @@ test('the page alone: no pet, no settings of the pet touched, over when the page
   // Loaded again: it stays. Closed: it goes.
   await api('bye'); await wait(500); await api('ping'); await wait(4500); assert.equal(p.exitCode, null);
   await api('bye'); await Promise.race([gone, wait(9000)]); assert.equal(p.exitCode, 0); assert.ok(says.length >= 0);
+});
+
+test('a helper gives its answer and waits to be ended; when the pet is gone it ends by itself', async (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'jaja-page-test-')), env = J.sandboxEnv(root), ask = () => {
+    const c = fork(path.join(HERE, 'chore.mjs'), ['chore'], { windowsHide: true, stdio: 'ignore', env: { ...process.env, JAJA_SANDBOX: root } }), over = new Promise((ok) => c.once('exit', ok));
+    const said = new Promise((ok) => c.once('message', ok)); c.send({ chore: 'guess', env, paths: [] }); return { c, said, over };
+  };
+  t.after(() => fs.rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
+  const a = ask(); assert.deepEqual((await a.said).ok, { bytes: 0, saves: 0, no: null, paths: [] });
+  await wait(300); assert.equal(a.c.exitCode ?? a.c.signalCode, null, 'its answer cannot get lost'); a.c.disconnect(); await a.over;
+  const b = ask(); b.c.disconnect(); await b.over;
 });

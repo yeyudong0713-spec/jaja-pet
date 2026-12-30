@@ -264,12 +264,12 @@ async function move(id, letter) {
 async function squeeze(folder, everything = flag('--all')) {
   if (flag('--back')) {
     if (!folder && !everything) return say(tr`要写上文件夹，例如：squeeze D:\\项目\\target --back`);
-    const r = await Q.loosen(env, folder ? path.resolve(folder) : null, { tell: line });
+    const r = await Q.loosen(env, folder ? J.long(path.resolve(folder)) : null, { tell: line });
     return say(tr`\n变回原来的样子了，又占了 ${J.human(r.bytes)}。`);
   }
   let picks;
   if (folder) {
-    const p = path.resolve(folder), no = Q.whyNot(env, p), g = no ? null : Q.weigh(p, { born: env.born !== false }).guess();
+    const p = J.long(path.resolve(folder)), no = Q.whyNot(env, p), g = no ? null : Q.weigh(p, { born: env.born !== false }).guess();
     if (!g?.saves) return say(no ? tr`不能压：${no}` : tr`没有能再压小的了。`);
     picks = [{ path: p, kind: 'own', label: path.basename(p) }];
     say(tr`${p}：${J.human(g.bytes)} 的旧文件，大约能腾出 ${J.human(g.saves)}。`);
@@ -290,7 +290,7 @@ async function squeeze(folder, everything = flag('--all')) {
 
 async function drop(folder) {
   if (!folder) return say(tr`要写上文件夹，例如：drop D:\\项目\\target`);
-  const p = path.resolve(folder), running = J.runningNow().filter((l) => !/jaja\.mjs"? +drop/.test(l)), map = D.judge(env, S.space(env, [path.dirname(p)], { least: 0 }), running), k = map.kinds.find((x) => x.items.some((i) => J.norm(i.path) === J.norm(p))), i = k?.items.find((x) => J.norm(x.path) === J.norm(p));
+  const p = J.long(path.resolve(folder)), running = J.runningNow().filter((l) => !/jaja\.mjs"? +drop/.test(l)), map = D.judge(env, S.space(env, [path.dirname(p)], { least: 0 }), running), k = map.kinds.find((x) => x.items.some((i) => J.norm(i.path) === J.norm(p))), i = k?.items.find((x) => J.norm(x.path) === J.norm(p));
   if (!i) return say(tr`这不是它认得的编译产物或 node_modules。`);
   if (i.keep) return say(tr`先不能删：${i.keep}`);
   say(tr`${k.name}：${i.path}，${J.human(i.bytes)}，${i.idle} 天没变过。${i.programs.length ? tr`\n里面编译好的程序也会一起删：${i.programs.join(tr`、`)}` : ''}\n不进肚子，删掉不能恢复。`);

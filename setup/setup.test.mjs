@@ -15,7 +15,7 @@ const PS = path.join(SYS, 'WindowsPowerShell', 'v1.0', 'powershell.exe');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 async function until(what, f, ms = 40_000) { for (const end = Date.now() + ms; Date.now() < end; await wait(150)) { const r = f(); if (r) return r; } assert.fail('waited too long: ' + what); }
 const ps = (cmd, env) => spawnSync(PS, ['-NoProfile', '-Command', `[Console]::OutputEncoding = [Text.Encoding]::UTF8; ${cmd}`], { encoding: 'utf8', windowsHide: true, env: { ...process.env, ...env } }).stdout.trim();
-const tmp = (t) => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'jaja-setup-')); t.after(() => fs.rmSync(d, { recursive: true, force: true, maxRetries: 40, retryDelay: 250 })); return d; };
+const tmp = (t) => { const d = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'jaja-setup-'))); t.after(() => fs.rmSync(d, { recursive: true, force: true, maxRetries: 40, retryDelay: 250 })); return d; };
 
 test('the package holds every file the program asks for, and no tests or tools', () => {
   const files = new Map(B.program().map(([from, to]) => [to, from])), names = [...files.keys()];

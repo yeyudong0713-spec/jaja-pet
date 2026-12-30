@@ -19,7 +19,7 @@ jobs:
           node-version: 26.13.1   # the one whose licence text lies in setup/node-license
       - name: The tag says the same version as the program
         run: if ("v$((Get-Content package.json -Raw | ConvertFrom-Json).version)" -ne $env:GITHUB_REF_NAME) { throw 'tag and package.json differ' }
-      - run: node --test --test-concurrency=2
+      - run: node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./.github/failures.mjs --test-reporter-destination=stdout --test-concurrency=2
       - name: Both packages, and their SHA256 at the end of the notes
         run: |
           node setup/build.mjs out

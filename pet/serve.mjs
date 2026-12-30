@@ -111,8 +111,8 @@ function draw(hops = []) {
   wish = jobs;
   if (!baker) {
     const c = baker = fork(path.join(HERE, 'bake.mjs'), ['bake'], { windowsHide: true, stdio: 'ignore' });
-    c.on('message', (m) => { if (m.done) { wish = []; missed = 0; tidy(); } });
-    // It ends by itself when it is idle; what was asked for in that very moment is asked for again.
+    c.on('message', (m) => { if (m.done) { wish = []; missed = 0; tidy(); } if (m.bye) c.kill(); });
+    // It is ended when it is idle; what was asked for in that very moment is asked for again.
     c.on('exit', () => { if (baker === c) baker = null; if (wish.length && ++missed < 3) draw(); });
     c.on('error', () => { if (baker === c) baker = null; });
   }
@@ -295,12 +295,14 @@ function chore(name, extra = {}, { tell = () => {}, made = () => {} } = {}) {
   if (busy() && !LOOKS.has(name) && moving.what !== name) return Promise.reject(new Error(tr`正在忙一件大的，等它做完再来。`));
   const run = () => new Promise((ok, no) => {
     const c = fork(path.join(HERE, 'chore.mjs'), ['chore'], { windowsHide: true, stdio: 'ignore' });
-    let got = null;
+    let got = null, told = false;
+    const end = () => { if (told) return; told = true; clearTimeout(slow); if (!got) no(new Error(tr`清理程序中断了，没有动更多东西。`)); else if (got.error) no(new Error(got.error)); else ok(got.ok); };
     // Without any sign of life for ten minutes it hangs. Whatever a move left half done is put right at the next start.
     let slow; const alive = () => { clearTimeout(slow); slow = setTimeout(() => c.kill(), (LONG.has(name) ? 60 : 10) * MIN); };
     alive(); made(c);
-    c.on('message', (m) => { if (m.tell) { alive(); tell(m.tell); } else got = m; }); c.on('error', no);
-    c.on('exit', () => { clearTimeout(slow); if (!got) no(new Error(tr`清理程序中断了，没有动更多东西。`)); else if (got.error) no(new Error(got.error)); else ok(got.ok); });
+    c.on('message', (m) => { if (m.tell) { alive(); tell(m.tell); } else { got = m; c.kill(); end(); } }); c.on('error', no);
+    // Its last words may come in after it is gone.
+    c.on('exit', () => { if (c.connected) { c.once('disconnect', end); setTimeout(end, 2000); } else end(); });
     c.send({ chore: name, env, ...extra });
   });
   return LOOKS.has(name) ? run() : (line = line.catch(() => {}).then(run));
@@ -694,7 +696,7 @@ const HANDLERS = {
     if (cfg.lang !== 'auto' || FORCED || J.systemLang().sure) introduce();
     else queue({ ...sayItem('Which language do you like better?\n你想用哪种语言？', { ms: 60_000 }), buttons: [{ label: 'English', send: { t: 'set', key: 'lang', value: 'en' } }, { label: '中文', send: { t: 'set', key: 'lang', value: 'zh' } }] });
   },
-  check: (m) => check(m.paths), eat: (m) => eat(m.id, m.sure), press: (m) => press(m.id), where: () => { if (suspect && fs.existsSync(suspect)) show(suspect); queue({ pile: null }); }, cancel: (m) => { if (m.later) { cfg.later = now(); save(); } const asked = offer; food = offer = null; queue(asked ? { pile: null } : [], m.quiet ? [] : { play: 'pat' }, asked ? { go: 'home' } : []); }, bite: (m) => bite(m.id),
+  check: (m) => check(m.paths.map(J.long)), eat: (m) => eat(m.id, m.sure), press: (m) => press(m.id), where: () => { if (suspect && fs.existsSync(suspect)) show(suspect); queue({ pile: null }); }, cancel: (m) => { if (m.later) { cfg.later = now(); save(); } const asked = offer; food = offer = null; queue(asked ? { pile: null } : [], m.quiet ? [] : { play: 'pat' }, asked ? { go: 'home' } : []); }, bite: (m) => bite(m.id),
   clean: () => clean(false), undo: (m) => undo(m.batch), digest: (m) => digest(m.sure, m.ids), tick,
   // Three quick clicks: it does something silly.
   pat, tickle: odd, stroke: () => queue({ play: 'stroke' }, sayItem(B.line('stroke'), { ms: 4500 })),
