@@ -25,7 +25,8 @@ async function open(t, alone = false) {
   for (let i = 0; i < 100 && !url; i++) await wait(50);
   const { origin, hash } = new URL(url), key = new URLSearchParams(hash.slice(1)).get('k');
   const api = async (name, body = {}) => { const r = await (await fetch(`${origin}/api/${name}`, { method: 'POST', headers: { 'x-jaja': key }, body: JSON.stringify(body) })).json(); if (r.error) throw new Error(r.error); return r.ok; };
-  const over = async () => { for (let i = 0; i < 300; i++) { const q = await api('progress'); if (q.over) return q; await wait(100); } throw new Error('never over'); };
+  // Squeezing runs at low priority, so on a busy computer it may take its time.
+  const over = async () => { let q; for (const end = Date.now() + 120_000; Date.now() < end; await wait(100)) { q = await api('progress'); if (q.over) return q; } throw new Error('never over: ' + JSON.stringify(q)); };
   return { root, env, says, say, api, over, p, url: () => url, base: () => base, tab: new URLSearchParams(hash.slice(1)).get('tab') };
 }
 
