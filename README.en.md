@@ -1,4 +1,4 @@
-# JaJa — a desktop pet that makes room on your drive
+# JaJa — the desktop pet that eats PC junk
 
 [中文](README.md) · English
 

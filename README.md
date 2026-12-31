@@ -1,4 +1,4 @@
-# JaJa 小宠物
+# JaJa · 专吃电脑垃圾的桌宠
 
 中文 · [English](README.en.md)
 
